@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Contact Form</title>
+</head>
+<body>
+    <h1>Test Contact Form</h1>
+    <form id="testForm">
+        <input type="text" id="name" placeholder="Name" required><br><br>
+        <input type="email" id="email" placeholder="Email" required><br><br>
+        <input type="text" id="phone" placeholder="Phone"><br><br>
+        <textarea id="message" placeholder="Message" required></textarea><br><br>
+        <button type="submit">Send</button>
+    </form>
+    
+    <div id="result"></div>
+    
+    <script>
+        document.getElementById('testForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = 'Sending...';
+            
+            const data = {
+                name: document.getElementById('name').value,
+                email: document.getElementById('email').value,
+                phone: document.getElementById('phone').value,
+                message: document.getElementById('message').value
+            };
+            
+            console.log('Sending:', data);
+            
+            try {
+                const response = await fetch('http://localhost:8000/api/contact/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                console.log('Response status:', response.status);
+                console.log('Response ok:', response.ok);
+                console.log('Response headers:', Object.fromEntries(response.headers.entries()));
+                
+                const responseText = await response.text();
+                console.log('Response text:', responseText);
+                
+                let jsonData;
+                try {
+                    jsonData = JSON.parse(responseText);
+                    console.log('Parsed JSON:', jsonData);
+                } catch (e) {
+                    console.error('JSON parse error:', e);
+                    resultDiv.innerHTML = 'Error: Could not parse response. Response: ' + responseText.substring(0, 200);
+                    return;
+                }
+                
+                if (response.ok && jsonData.success) {
+                    resultDiv.innerHTML = 'SUCCESS! Message ID: ' + (jsonData.data?.id || 'unknown');
+                    document.getElementById('testForm').reset();
+                } else {
+                    resultDiv.innerHTML = 'ERROR: ' + JSON.stringify(jsonData, null, 2);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                resultDiv.innerHTML = 'ERROR: ' + error.message;
+            }
+        });
+    </script>
+</body>
+</html>
+
